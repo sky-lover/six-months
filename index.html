@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Calendar</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+/* ================= PASSWORD ================= */
+
+#passwordScreen {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    color: white;
+    font-size: 2rem;
+    z-index: 50;
+    transition: opacity 0.6s ease;
+}
+
+#passwordPrompt {
+    transition: opacity 0.4s ease;
+}
+
+#typedPassword {
+    margin-top: 20px;
+    font-size: 2rem;
+}
+
+/* ================= GRID 4x3 ================= */
+
+#calendar {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    grid-template-columns: repeat(4, 160px);
+    gap: 28px;
+}
+
+.calendar-square {
+    width: 160px;
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 3.5rem;
+    font-weight: bold;
+
+    /* soft tinted pastel */
+    background: rgba(220, 255, 220, 0.85);  /* soft green tint */
+    
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+
+    transition: transform 0.6s ease,
+                box-shadow 0.6s ease;
+}
+
+
+.calendar-square:hover {
+    transform: translateY(-8px) scale(1.05);
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.05);
+
+}
+
+/* ================= ENTRY SCREEN ================= */
+
+#entryScreen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(to bottom, #f3f8ea, #e8f3da); /* light green only */
+    display: none;
+    opacity: 0;
+    padding: 60px;
+    overflow-y: auto;
+    font-family: "Times New Roman", serif;
+    font-size: 1.5rem;
+    transition: opacity 0.6s ease;
+    z-index: 40;
+}
+
+#entryScreen.show {
+    display: block;
+    opacity: 1;
+}
+
+#entryText {
+    max-width: 900px;
+    margin: auto;
+    white-space: pre-line;
+}
+
+#closeEntry {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+/* ================= VOLUME ================= */
+
+#volumeBtn {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-size: 1.3rem;
+    background: white;
+    z-index: 60;
+}
+
+/* ================= CANVAS ================= */
+
+#backgroundCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+}
+</style>
+</head>
+<body>
+
+<div id="passwordScreen">
+    <div id="passwordPrompt">Enter password</div>
+    <div id="typedPassword"></div>
+</div>
+
+<div id="calendar"></div>
+
+<div id="entryScreen">
+    <div id="entryText"></div>
+    <button id="closeEntry">Close</button>
+</div>
+
+<button id="volumeBtn">🔊</button>
+
+<canvas id="backgroundCanvas"></canvas>
+
+<audio id="bgMusic" src="audio.mp3" loop></audio>
+
+<script>
+
+/* ================= PASSWORD ================= */
+
+const correctPassword = "idk it's raining";
+let typed = "";
+
+const passwordScreen = document.getElementById("passwordScreen");
+const passwordPrompt = document.getElementById("passwordPrompt");
+const typedPassword = document.getElementById("typedPassword");
+
+document.addEventListener("keydown", (e) => {
+
+    if (passwordScreen.style.display === "none") return;
+
+    if (e.key === "Backspace") typed = typed.slice(0,-1);
+    else if (e.key.length === 1) typed += e.key;
+
+    if (typed.length > 0) passwordPrompt.style.opacity = 0;
+
+    typedPassword.textContent = typed;
+
+    if (typed.toLowerCase() === correctPassword.toLowerCase()) {
+        passwordScreen.style.opacity = 0;
+        setTimeout(() => {
+            passwordScreen.style.display = "none";
+            bgMusic.volume = 0.4;
+            bgMusic.play();
+        }, 600);
+        initCalendar();
+    }
+});
+
+/* ================= ENTRIES ================= */
+
+const entries = [
+`Hello, writing this on 1 February 2026,
+
+Alrighty I really do not know how to say this, (but, well I am going to say it now) and what we would be doing right now as you read this, I have my physics board exam tomorrow and you have again, probably set an alarm for 12:00 am to wish me happy 6 months.
+
+Look at us, hehe, we are here. It’s been half a year. We have fought a LOT in the last half a year. We haven’t only fought each other, we have fought for each other, by fighting with ourselves too, our fears, our insecurities, our deep rooted things from the past. And most importantly we have fought for our connection, for what we have between us. Every time we fight, every time we disagree and every time we argue, we end up understanding each other even more than we did (with a debt of a make out session), we end up loving each other even more. And waise bhi Keanu Reeves ne toh bola hee tha "If you're a lover, you gotta be a fighter, because if you don't fight for your love, what kind of love do you have?" (that does not necessarily mean that we HAVE to fight, but it’s not a problem unless we let it be)
+
+ALRIGHT, ladai wadai maaf karo kutte ki tatti saaf karo (a phrase you will have listened from me, if we fight in the next 19 days 🥰🥰), ladai ki baatein hogayi ab bohot. Lemme yap about you now. First of all, I have never met anyone who has made me feel what I feel everyday. I feel so loved asf, you have very well succeeded VERY WELL succeeded at making me feel what you say “buckets and buckets of love” I feel this. I feel cared for, safe and protected, I feel heard, seen and remembered. You make me feel happy and special. You don’t only think about what you feel, you look at my perspective of things too, you understand, you feel, you are my monkey who sees, feels, understands, walks in my shoes, loves, heals, kisses (very well), and does a lot for me. I love LOVE LOVE how comfortable we have gotten with each other in the past 6 months, it is the best feeling ever to have a person, be themselves, the satisfaction it gives to know that the person you love does not have to put an active effort to inhibit themselves and their true self, and present themselves just raw, in front of you, that is the moment that makes me feel like, “aaja piya tohe pyaar dun”, and it’s not like I won’t love you if you are not that, of course i will, i will love you through everything, no matter how hopeless, hard, undoable it must seem, i will always be there stuck to you. 
+
+You say that I'm your sun, yes i am, i am your sun, you are the fusion that makes me the sun, people say that, “you should be able to be the best version of yourself when you’re with your partner” but you, for a change, from conventional ideologies. You love every version of me like it’s the best, because there is no best version, there is no perfect, love is messy and difficult and at the end of the day it is how much you fight and die hard for it and you have died so hard, every single time, you have made me feel like i am myself, and i can be myself without feeling like i cannot be that. Love is not always about learning each other’s language and trying to speak it, it’s sometimes just about, acknowledging the fact that we might speak different languages sometimes, but we get what each other means. I talk in bhaavna and you write, i have tried to speak your language and write something for you because I think, running away from expressing how overwhelmed and overly loved you make me feel, is not what I want to do anymore, I want to tell you how I feel. And honestly speaking, I am grateful for you. 
+
+Loving you is not difficult, but love in itself is never easy if one does not want to partake in it, it requires a truckload of patience, empathy, understanding and you are a very reasonable person, that is what makes loving you easy. You are never unfair to anyone, you feel bad but you also understand. You are a complex person, and honestly, who isn’t? It’s not a bad thing to be complex, everybody is vividly complex in their own ways, and loving someone is about sitting down with them and appreciating the complexity rather than trying to untangle the person, love is like a collection of strings that don’t need to be untangled but some knots are to be unwound. Loving someone isn’t about solving them. It’s about sitting beside their complexity without trying to rearrange it into something easier to hold, its about holding what you are as is, and kissing the tangled parts, yes. 
+
+AND the fact that you know me now, so well, like the back of your hand, you know what i would like and what i wont, i really hope i can do that too. What i really love is how expressive you are about your feelings, i know it comes as a challenge to you but what you have done is made me feel like it isn’t a challenge for you at all, i have put effort to be that person for you and i always will, never will there be a day where you will be scared of me or scared to tell me something. And yk the best thing about being on the same page with you is that, even if we aren’t on the same page, we are still on the pages of the same book, our book being the unwavering strength of our relationship, that is one thing that will always be there.
+
+We both are no people to give up on ANYTHING we start, never, and that is what i think makes us stronger. AND YEAH, you can make me feel happy when I'm sad and you CAN indeed lift my mood. You think you have to do something grand or special or something out of the way to make me feel happy but the only thing you have to do is just be yourself and love me like you always do, Keep telling me random stuff about yourself, keep being silly, keep sticking your tongue out and rolling your eyes, and sending those little flying kisses everytime we call hehe. It makes me feel accomplished and SO happy when I see you be with me, make faces, laugh about random stuff, I love your laugh so much istfg. 
+
+You have taught me to put my needs too and you have taught me to put each other’s needs on the same level, that really helps. And that is not untangling me, that is teaching how to work my tangles, and I think that is what i love hehe, there is SO MUCH to love about you idt that is ever running out. I love how you have turned from a dignified distinguished personnel to my little silly goofball. I love you so much and I will always love you like it’s breathing, till I'm breathing.
+
+Yes, im done now, pls balance the excessive yapping with a little shutting up. (you did do that on 3rd, thank you, absolutely loved it my little shy kid)
+
+***
+`,
+`HELLO, Im back, today is 3 February 2026
+
+You uplift me, you make me feel better about myself, you make me feel happy and you are my pillar. I told it to you on 3rd and I'm telling this to you again. I listen to you, you make me want to listen to you and take your advice and be better. I hold myself accountable for you, I try to be better for you and I become better for you, myself and us together. I have worked on myself, and worked on my studies, and it makes me happy to see it work because at the end of the day your dying donkey laugh, as you call it, is my favourite. My nose may be the rock of Gibraltar, but I'll always have it beside yours and whisper in your ear, that I love you, because I really do. Also I know I don’t call you pretty much often, dear you’re so pretty, you’re so exceedingly sundar that I literally get overwhelmed by it, i CANNOT say anything, nikalta hee nahi, but yes that is no excuse. Next time, when I feel it, I will say it and try to come up with words. I don’t need to use fancy english to describe how sundar my pyaara bachha is. I understand that it is about small little regular trinkets of compliments and not huge showpieces.
+
+It’s gonna be six months and i am trying to write something for you, the reason why i don’t usually write is because i don’t know karna kya, hai likhna kya hai, samajh hee nahi aata ki itna kuch hua hai, at the end of a month itna sab kaise ek baar mein condense karke likhun, so, 10 days into this thought process, i thought, why don’t i write, every single time i feel something about you, why should i only start writing at the end of the month, because genuinely, i love you everyday, and i want to show it and i will try to speak your language.
+
+I remember the call we had on 2nd when we talked about my proving “i get you because…..” and i remember we were mad at each other and one of us just acted silly and everything was fine ekdam se, at the exact moment it wasn’t me vs you but us vs the problem, and that is what it should be. We will stick together and we will work. That is for sure, 6 months, indeed, is huge and I really can not stop thinking about this.
+
+Us sitting on the main gate, laughing together, talking about my faults (*dramatic indian gasp with the back side of the forehead and my face tilted down saying “haye..raaam”*) that is us, this happy, funny, talking about anything, waiting for my cab and debating the colour of your underwear 😂😂, istg, funniest stuff of my life. I am grateful for thee. Thank you for being like this, you make me happy. 
+
+I am so proud of us, and I am so proud of you, my mehnati bachha.
+
+***
+`,
+`Today is 4 February 2026, it is 09:01 am, (i have realised that you should need to know what time of the day it is being written at lmao)
+
+I just figured that valentine’s day is coming, in TEN DAYS, ohmygod, well, i will do something, let’s seeee. I will be most probably studying my ass off, but well eh. I won’t be touching my phone AT ALL that day, and it also used to be my dadu’s bday on 14 feb. 
+
+ANYWAY, mere baare mein bohot hogaya,
+
+I already miss you, I am so excited to see you tomorrow in your kurta and I am waiting for you to come back home. I am sitting here, typing while drinking my protein. I love you so much, I'm waiting only. Im not good with metaphors, but im good with analogies, and this analogy might not be the best but it feels like… a cheese pull, literally, imagining that we are a grilled cheese sandwich on the plate and we were cut into two parts and i was left on the plate whereas a random ass school pulled you away and the beech ka cheese is just being pulled and stretched until it breaks apart and u leave me >:(
+
+It is okay, I shall wait for thee. 
+
+I am excited for the farewell video and i really cannot wait to see it dear, i am glad and my heart is filled with pride that the legacy has been carried forward by my dearest hehe.
+
+***
+`,
+`Hey, today is 5th February 2026, Farewell
+
+Tough day today, first of all YOU LOOKED SO PRETTY TODAY.
+
+second of all, it started today, the four months and honestly amber, honestly speaking. I think we can do it. It is overwhelming, yes it is scary and we have fought a lot before, but that is not what our relationship is and that is not what it will ever become, we already have always been more than how much we fight. Communication is key, we need to talk about stuff and sort it. I want to give you reassurance because I love you and because l don't want you to feel sad and overthink and I don't want you to be in that mental state of confusion and not knowing if things are fine or not. The day you start asking me for reassurance and genuinely get it from me, you will start to realise that you eventually have stopped even wanting to ask for it, because you will naturally know what i actually think about you and it won’t turn into a cascade of meaning extraction from my words to feel better or assured about something, which you get me to say by saying sorry to me, and not actually knowing concretely that “yes this is what he actually thinks of me”, it gives us both clarity and helps us help each other feel better. We can do this, we have done half a year together dear, now just wait for two thirds of another half a year and then we can be together again. It will go by, quickly, before you even realise it and I'll love you through it all.
+
+Third, YOU are such a helpful person, you are reliable dependable and such a good executioner (pun intended) of work, I saw you running in the WCH today and how you were scrambling to get the right awards to the right people and how many people you talked to. I could feel the excitement you had regarding your video and I could see the sadness in your eyes. The video was AMAZING, you must have felt like i didn’t appreciate it enough, but it is solely because I will appreciate it here in detail. I AM HIGHLY IMPRESSED and I am SO SO SO happy with the video, the sound effects, the music, the clips, no transitions, motion tracking, beat sync, everything was on point. The farewell video was easily my highlight of the farewell. It had NO improvements, and I think you know getting this from me means a LOT. It was the most amazing, heartfelt, emotion invoking video I have ever seen, the music choice was so perfect, it aligned with everything and I'm genuinely so proud of you for working so hard on something you didn’t even know how to do. You learned a life skill, video editing in the upcoming years is going to be a life skill as essential as cooking, or let’s say maybe doing laundry or cleaning. Knowing how to edit is going to take you a long way, what you integrated in your video… honestly that took me years to learn and figure out on my own. The timing of the clips and photos and the division of it into parts was SO perfectly delivered, the amount of hard work, patience and mehnat it would have taken to edit on your laptop is also SO IMPRESSIVE AND HIGHLY COMMENDABLE, I am SO HAPPY with the farewell video I LOVE IT i was visibly shrieking at it I LOVED it so much. (when you look at me with your big big eyes with your head tilted downwards and gimme that smile, that is enough to make me feel like you’re the one)
+
+Alright I think I will sign off for today, see you again tomorrow, hehe. Writing stuff about you everyday is fun, I get to yap about you… to you 😂. But as my past self and you get to see what I think about you, in pure rawness and truth, because my dear I’m not trying to write any romantic love letters here, it’s just pure unfiltered truth. 
+
+I forgot to mention the time, uh i wrote this while i was in my cab around 5:53 pm (the first paragraph) and then at 7:42 - 8:14 pm yes.
+
+***
+`,
+`Helloo, today is 6 February 2026, writing this at 9:26 pm
+
+You were tired today hehe, and it was so exceedingly cute, I LOVE being the person in front of whom you do not have to care about typos and you know that I get you, and you can just spill and yap about stuff you want to hehe, it sounded like you were talking with your head in my lap just about to sleep like a little baby. I love being amber’s siddhant, please forever be this little kid of mine. OH and when you told me about consistency in the whole five minute voice message i was SO happy that yaay finally she’s putting in the work and effort to care for herself and how long she has come from sleeping late, stressing about stuff to now, this time, the present where she is caring about herself, her needs and her body and treating it well to live longer. I was so happy when I saw you realise that taking care of yourself is quite important too. I really love your jokes and brother sometimes it actually does feel like we share the same “brainfell” (in the same gutter). I see it in your texting style and how comfortable you are with me. I see it, you have come a long way from fighting me about “this hard metal shield being your own self” slowly turning into my little goofball. But well I would say that the change was quite instant, it was on the day before your youth parliament nationals when you got second place, i was SO proud of you that day and im glad you got to have that club sandwich with your fork and knife hehe. You got irritated about the dawai ke patte and the eggs and you aren’t seeing it now, but i presume that when you read this, you will laugh too, it’s so funny. I was so happy when you talked to me about this grave situation of the chipki hui maggi waala bartan and you being a talentless flipper, I would also be sad if my egg and salami would  turn out like that ngl. My dear, you’re the most amazing flipper history has ever seen, the way you flip my mood in a SECOND with that face of yours, istfg, it should be illegal, thanku for always making me happy.
+
+***
+`,
+`Today is 7 February 2026, writing this at 9:59 pm
+
+Helloo, this is the sixth? I think, yes it’s the sixth entry in this secret little daily journal I have made for you. Look what this little snowy white monkey makes me do. I could never continue a journal for more than 2 days, ever, in my life. Look at me now, it’s not my fault that you’re so adorable, delectable and scrumptious. First of all, let’s start with the starting of today, ahem… we both had dreams, quite contrasting ones lmao but it makes me so happy that I have a person with whom i can talk to about my silly dreams and she tells me about her dreams too. It makes me happy that you’re the kind of person who would totally sleep on video calls and give me a billion flying kisses. I had actually started to give flying kisses to my parents beech mein while saying goodbye because aapke saath itni aadat hogayi thi. You make me feel like a little kid again, like a chota bachha, you make my day by sending me random videos of you nibbling on little pieces of cheese and blowdrying your bangs but leaving the rest of your hair curly,  videos of you sending me kisses when I feel sad and showing me your shoulder and collarbone (not deliberately but it’s hot ok shush) hehe. You’re my pyaaru, and idt that’s ever going away. It is a feeling of contentment, happiness and satisfaction in my heart seeing you become more open and rawer with me day by day. All I ever needed was raw unfiltered pyaar and I always get it from you, you’re a waterfall of this kind of pyaar, thank you so much. Be my little bachha with your head in my godi and hand on your maatha while you yap about how much you hate CBSE english and argue with me about how it’s “rose petals”, that is genuinely enough. I have noticed today that as a relationship progresses the little insecurities one has like yk i got a little momentarily sad when you muted yourself or paused a voice message because i thought you weren’t “comfortable enough”, but now it does not matter, and you saying bye randomly doesn’t matter either. I’m glad that after itni saari ladai I have reached a stage where I do not feel bad about these things anymore, because I know you enough to know that haan bhai you won’t think of what I'm thinking and what I want and we are on the same page and frequency, and that is a huge thing for me. Everytime something like this happens or I have an epiphany I ask myself “is this what 6 months feel like?” and then man man mein khush hote rehta hun. I love randomly calling you and making weird awaazein and saying I love you and talking about silly things with you. It's really fun. You’re fun. I love being amber’s siddhant. Thank you, for always being there and loving me. Aur rose day ke naam par ek pun/quote aapke liye.
+
+Ahem ahem a line from ritviz’ song called roz  “tu mera rose, come a little close”
+
+(rose as in roz as in everyday, you’re my everyday, my first goodmorning and my last goodnight)
+Signing off now, I love you so much my little pumpkin. 10:27 
+
+***
+`,
+`Hellooo, it’s 09 February 2026, 10:10 pm - 10:39 pm
+
+We just had the conversation about me giving you law and media advice. I didn’t write yesterday because I was studying and mujhe raat ko washroom mein yaad aaya, but apart from that, *cracks fingers*
+You might remember the song i told you called “Do hee rastay hain” by mehdi maloof, uss gaane mein ek part hai which is - 
+
+Tum bhangi ho ya sangi
+                                Burkay mein ho ya nangi (metaphorically, not literally)
+Meray dil mein ho tu ho
+Tum gori ho ya kaali
+Hindu ya bengali
+Meray dil mein ho tu ho
+
+These lines are basically what I am, and will be for you. If You want chicken soup, I’ll learn your favourite recipe, If you want to do law I will press your coat and tie your barrister bands, if you want to do media, I will build muscle to hold a fifteen kilogram camera to get a perfect shot of a stray dog being a symbol of poverty and fear for a person who hates animals, If you want to do literature I will read all your theses and journals and comment on them, If you want to do journalism I will make you coffee in the middle of the night while you work on your stories, I will be the Clark Kent to your Lois Lane, If you want to plant 300 trees manually in a day, I will shovel the ground for you and hold the saplings. All in all, I will always support you, be with you and always make sure that tu jo bhi kare, achhe se kare and that you live up to your whole potential. I will be the candle to your wick, I will help you burn, make a deep cavity with wax walls, if it’s too windy, but I would never ask you to burn if you don’t want to, I will help you burn whenever we want. I will be the cork to the bottle of your shooting star, always having your potential conserved and reminding you how much it takes to keep that cork intact, and be who YOU are. You are an extremely smart and talented individual, you learn, adapt, observe, infer, analyse and find alternatives, solutions and new ideas to simple blocks given to you. You think more and better than the average individual, you bring out the hypocrisy of the common human, I still remember reading your English project and Lady Windermere, Lady Erlynne and by the end of the project I was smiling, You brought out the potential hypocrisy of the reader, you show people their biases and you are always fair. This, THIS thing about you, is one of the many things that set you apart from people. My dear, you are special, you are intelligent, and you can do wonders. Stick to what you want to do, do what you love, and I am always going to be by your side regardless of whatever happens. If you want to earn money to give to people, and you want to help people, and you want to save the environment and YOU want to build forests from scratch. It's time that this ‘you’ turns into a ‘we’. I will crack NEET, thank you for always being with me too, supporting me and being by my side. I see it and I appreciate it and I am very thankful and grateful to you. 
+
+To end today’s entry, I’ll write one thing you wrote, 
+
+“Long story short, we’ll survive” - VB :)
+***
+`,
+`February 12 2026 12:44 AM
+
+I always wait for you to react with the pink heart on my goodnight message after I react to yours, and only then I go to sleep.
+
+I love you, I'm going to sleep now 🫂
+
+***
+`,
+`Today is February 13 2026 11:09 pm, 
+
+You're sending me the doctrines, I can't tell you how much in love I am with you. The constant cuteness overload I get while you're yapping and frustrated and in that state where you just don't care about what you're speaking and just want to tell me what you want knowing that I will understand. PEAK cuteness i swear to god 😭🙏. AND also how we have been completing each other's sentences these days, literally sharing the same brain cell. Apart from all the cuteness and mazzak, I'm so glad that we are at a stage where we know what the other person is gonna say next, this connection that we have between us is what I was looking for all along. We are like two silly friends, silly people who can be quite mature too, it's like I'm able to be a little kid again with you and be your bachha and person while also having our maturity match to such a great extent that we can have meaningful and deep conversations, listen to each other, be there for each other and at the end of the day love each other to the fullest. 
+
+You adjust for me SO much, I think I have never appreciated this and I have always wanted to do yes. You are honestly quite a rigid person when it comes to your ideologies and that is what separates you from the crowd, you stick to your morals and be yourself, you don't change for others and you are a concrete wall when it comes to interactions with people and showing who you are. I love that a lot about you. You are firm in your character, BUT you have always adjusted for me, no matter what, I can understand how much maturity it takes for it to be adjusting to the other person's timings, inhibiting yourself from texting first. The amount of self control it takes. I am just so thankful, grateful and impressed whenever I think of how much you do for me and I give my best effort to study so that it all pays off in the end, (i will make sure it does). My little bachha I miss you so much every single day and genuinely seeing you laugh and making you laugh after you’ve been sad for a bit, makes me very happy like, yaaay i can make my girl happy when her day isn’t going well. You make me feel like a little kid, I can be anything and everything I want, you are my safe space and safe place. You feel like snuggling up into my favourite kambal with two pillows and the pillows being cold in the summers. 
+
+***
+`,
+`Feb 15 2026, 12:51 am
+
+Hi my pyaaru, I love you so much, teri bohot yaad aati hai. Mai zyaada bolta nahi, i know, but genuinely, every single day, all the time, something feels like it’s missing. The photos, the call, the conversations, is what keeps me going. Everyday we wake up and choose to love each other and choose to be together, what i have learnt from you and this relationship is that loving someone can be like breathing but to breathe, you have to contract your diaphragm making the external intercostal muscles pull the ribs upwards and outwards to increase your lung volume and relax your diaphragm and external intercostal muscles to exhale. Inhalation is an active process and exhalation is mostly a passive process. Loving someone like breathing is like that too, the effort it takes to inhale, is more than happily countered by the exhale. It is not like it does not take effort, it does take effort, you just don’t notice it and it is always worth it, it is what keeps you alive. Loving you makes life happier and better. My lungs are always so relaxed. You’re the potassium nitrate to my sugar. Thank you hehe.
+
+***
+`,
+`Feb 15 2026 11:26 pm
+
+Hello my mehnati little bachha, you have your socio exam tomorrow and I have seen you do mehnat all day today. Poore din lagi rahi, ruki bhi nahi ek baar bhi, itni dedication ke saath padhi hai. I’m so SO proud of you, as always. We are not getting to talk a lot these days and it’s going to be six months in five days. I am currently waiting for you to come back from your hopefully last study session of the day. You are such a pyaara bachha, you’re so sundar and no fluff but you always manage to keep me happy. Even when tera exam hai, tera mood khud kharaab hai, you have always been there. You are SO practical, and reasonable and you take care of me. You know me, you know who I am and you love me for it, and I can see that. I am grateful to be loved by you and have a love like yours. I know that if you read this in one go it will feel repetitive but look at it from the perspective that i write something every single day, not because i have to but because i really want to put into words the things you make me feel everyday. You have left for your study session again and I will continue this hehe. No matter how much I try to describe it, at the end of the day, I’m happy. That’s it, whatever comes our way, whatever we go through, whatever we feel, experience and do, every single day, we are always in it together. It’s like trekking together, we both adjust to each other’s pace, we both choose each other every single day and we choose to breathe, every single day. It is officially 16 feb right now, 12:14 am. You have your exam tomorrow, and I hope your legal exam went well today, the day you’re reading this. You can do it. I do not just say random stuff, when I say I'm proud of you and i believe in you it really does mean that when you do something or not, when you put effort into something, even if you don’t get a result my chest feels wide, even wider than how it feels after benching 65 (yes i will flex). When I say I believe in you I mean that I have full faith and confidence in you, unwavering assurance in my heart that whatever you are going to do, you will do it well, and if you don’t I'm always going to be proud of you and the effort you put into it. It is 12:19 am now, you’re going to be here any minute, so I shall talk to thee in my present form rather than as my past self embodying the future present.
+
+I love you.
+***
+`,
+`Feb 19 2026 1:53 pm
+
+Hey, this is probably my last message in this whole document. I remember our call till 2:00 yesterday, both of us, focusing on our goals, loving each other, and being together with each other through everything. I have seen you put in the effort for me, managing your exams and my timings. Apna stress aur mera stress. Mera bhi dar aur apna bhi dar. You care for me all the time and i see all of it. I feel SO loved and happy. There’s always this sense of comfort, and contentment knowing that i have you with me at every step in my life. I am again, at a loss of words, like my habit, and I do not know what to do, say or write. But this time, I have something to make up for it :)
+
+I love you,
+Happy 6 months.
+
+We’re here.
+`
+];
+
+const dates = [1,3,4,5,6,7,9,12,13,15,15,19];
+
+const calendar = document.getElementById("calendar");
+const entryScreen = document.getElementById("entryScreen");
+const entryText = document.getElementById("entryText");
+let currentIndex = 0;
+
+function initCalendar(){
+    calendar.innerHTML = "";
+    dates.forEach((d,i)=>{
+        const sq = document.createElement("div");
+        sq.className = "calendar-square";
+        sq.textContent = d;
+
+        sq.addEventListener("click",()=>{
+            currentIndex = i;
+            showEntry(i);
+        });
+
+        calendar.appendChild(sq);
+    });
+}
+
+function showEntry(i){
+    entryText.textContent = entries[i];
+    entryScreen.classList.add("show");
+}
+
+document.getElementById("closeEntry").onclick = () => {
+    entryScreen.classList.remove("show");
+};
+
+document.addEventListener("keydown",(e)=>{
+    if(!entryScreen.classList.contains("show")) return;
+
+    if(e.key === "Escape") entryScreen.classList.remove("show");
+
+    if(e.key === "ArrowRight"){
+        currentIndex = (currentIndex+1)%entries.length;
+        showEntry(currentIndex);
+    }
+    if(e.key === "ArrowLeft"){
+        currentIndex = (currentIndex-1+entries.length)%entries.length;
+        showEntry(currentIndex);
+    }
+});
+
+/* ================= VOLUME ================= */
+
+const bgMusic = document.getElementById("bgMusic");
+const volumeBtn = document.getElementById("volumeBtn");
+
+volumeBtn.onclick = ()=>{
+    bgMusic.muted = !bgMusic.muted;
+    volumeBtn.textContent = bgMusic.muted ? "🔇" : "🔊";
+};
+
+/* ================= BRIGHT FLUID BACKGROUND ================= */
+
+const canvas = document.getElementById("backgroundCanvas");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+let time = 0;
+
+const colors = [
+    "rgba(0, 255, 140, 0.9)",   // vibrant green
+    "rgba(255, 230, 0, 0.9)",   // bright yellow
+    "rgba(0, 200, 255, 0.9)",   // vivid sky blue
+    "rgba(255, 90, 120, 0.9)"   // lively coral pink
+];
+
+function drawBackground(){
+
+    time += 0.0035;
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.globalCompositeOperation = "lighter";
+
+    for(let i=0;i<4;i++){
+
+        let x = canvas.width/2 + Math.sin(time + i*1.5) * canvas.width*0.5;
+        let y = canvas.height/2 + Math.cos(time + i*1.2) * canvas.height*0.5;
+
+        let gradient = ctx.createRadialGradient(
+            x, y, 0,
+            x, y, canvas.width * 0.9
+        );
+
+        gradient.addColorStop(0, colors[i]);
+        gradient.addColorStop(1, "rgba(0,0,0,0)");
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+
+    ctx.globalCompositeOperation = "source-over";
+}
+
+/* ================= SNOW ================= */
+
+const snow = [];
+for(let i=0;i<220;i++){
+    snow.push({
+        x:Math.random()*canvas.width,
+        y:Math.random()*canvas.height,
+        size:Math.random()*2+1.5,
+        speed:Math.random()*0.6+0.2
+    });
+}
+
+function drawSnow(){
+    ctx.fillStyle="white";
+    snow.forEach(s=>{
+        ctx.beginPath();
+        ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+        ctx.fill();
+        s.y+=s.speed;
+        if(s.y>canvas.height){
+            s.y=-5;
+            s.x=Math.random()*canvas.width;
+        }
+    });
+}
+
+function animate(){
+    drawBackground();
+    drawSnow();
+    requestAnimationFrame(animate);
+}
+animate();
+
+</script>
+</body>
+</html>
