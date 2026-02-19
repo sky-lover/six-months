@@ -31,6 +31,16 @@ html, body {
     transition: opacity 0.6s ease;
 }
 
+#passwordInput {
+    margin-top: 20px;
+    padding: 12px 20px;
+    font-size: 1.2rem;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    text-align: center;
+}
+
 #passwordPrompt {
     transition: opacity 0.4s ease;
 }
@@ -146,7 +156,12 @@ html, body {
 
 <div id="passwordScreen">
     <div id="passwordPrompt">Enter password</div>
-    <div id="typedPassword"></div>
+    <input 
+        type="text" 
+        id="passwordInput" 
+        placeholder="Type here..."
+        autocomplete="off"
+    />
 </div>
 
 <div id="calendar"></div>
@@ -167,33 +182,29 @@ html, body {
 /* ================= PASSWORD ================= */
 
 const correctPassword = "idk it's raining";
-let typed = "";
-
 const passwordScreen = document.getElementById("passwordScreen");
 const passwordPrompt = document.getElementById("passwordPrompt");
-const typedPassword = document.getElementById("typedPassword");
+const passwordInput = document.getElementById("passwordInput");
 
-document.addEventListener("keydown", (e) => {
+passwordInput.addEventListener("input", () => {
 
-    if (passwordScreen.style.display === "none") return;
+    if (passwordInput.value.length > 0) {
+        passwordPrompt.style.opacity = 0;
+    }
 
-    if (e.key === "Backspace") typed = typed.slice(0,-1);
-    else if (e.key.length === 1) typed += e.key;
-
-    if (typed.length > 0) passwordPrompt.style.opacity = 0;
-
-    typedPassword.textContent = typed;
-
-    if (typed.toLowerCase() === correctPassword.toLowerCase()) {
+    if (passwordInput.value.toLowerCase() === correctPassword.toLowerCase()) {
         passwordScreen.style.opacity = 0;
+
         setTimeout(() => {
             passwordScreen.style.display = "none";
             bgMusic.volume = 0.4;
             bgMusic.play();
         }, 600);
+
         initCalendar();
     }
 });
+
 
 /* ================= ENTRIES ================= */
 
